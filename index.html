@@ -116,7 +116,7 @@ function card(x){
 }
 function more(){const n=Math.min(shown+20,hits.length);list.insertAdjacentHTML('beforeend',hits.slice(shown,n).map(card).join(''));shown=n;list.querySelectorAll('.meld').forEach(s=>{const b=melden(s.dataset.n,s.dataset.n);b.className='mat';b.style.marginLeft='8px';s.replaceWith(b)})}
 function update(){
-  hits=D.filter(match);renderSide(hits);list.innerHTML='';shown=0;more();
+  hits=D.filter(match).sort((a,b)=>(b.t===q.value)-(a.t===q.value));renderSide(hits);list.innerHTML='';shown=0;more();
   document.getElementById('count').textContent=hits.length+' Treffer';
   document.getElementById('active').textContent=on.size?'Aktive Filter: '+[...on].join(' · ')+'  (innerhalb einer Gruppe = ODER, zwischen Gruppen = UND)':'';
   try{localStorage.setItem('a3f',JSON.stringify([...on]))}catch(e){}
@@ -126,6 +126,6 @@ document.addEventListener('click',e=>{const m=e.target.closest('.mat');if(m){ope
 q.addEventListener('input',update);document.getElementById('reset').onclick=()=>{on.clear();q.value='';update()};
 window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.offsetHeight-1500&&shown<hits.length)more()});
 try{JSON.parse(localStorage.getItem('a3f')||'[]').forEach(t=>groupOf[t]&&on.add(t))}catch(e){}
-if(location.hash.length>1){const z=decodeURIComponent(location.hash.slice(1));if(D.some(x=>x.t===z)){on.clear();q.value=z}}
+if(location.hash.length>1){const z=decodeURIComponent(location.hash.slice(1));if(D.some(x=>x.t===z)){on.clear();q.value=z;list.style.scrollMarginTop='110px';setTimeout(()=>list.scrollIntoView(),50)}}
 update();
 </script></body></html>
