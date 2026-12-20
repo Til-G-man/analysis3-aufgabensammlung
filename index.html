@@ -62,6 +62,20 @@ details summary{cursor:pointer;color:var(--ink);font-weight:600;margin:6px 8px 6
 </ul></details>
 </div>
 <script>(function(){var n=document.querySelector('.fsnav'),d=n.querySelector('details'),p=decodeURI(location.href.split('#')[0].split('?')[0].replace(/index\.html$/,''));n.querySelectorAll('a').forEach(function(a){var h=decodeURI(a.href);if(h===p)a.setAttribute('aria-current','page');if(p.indexOf(h.replace(/[^\/]*$/,''))===0)n.querySelector('.jetzt').textContent=a.parentNode.dataset.f});document.addEventListener('click',function(e){if(!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}})})();</script>
+<script>
+/* Knopf „Fehler melden“: ein Klick schickt Fach und Aufgabe über ntfy.sh an til. Kanal hier ändern gilt für alle Seiten. */
+window.melden=function(name,id){
+ var b=document.createElement('button'),key='gemeldet:'+location.pathname+id,fach=(document.querySelector('.fsnav .jetzt')||{}).textContent||'';
+ function set(t,aus){b.textContent=t;b.disabled=!!aus;b.style.cursor=aus?'default':'';b.style.opacity=aus?'.65':''}
+ b.type='button';b.title='Aufgabe ist falsch oder schlecht formatiert? Ein Klick genügt.';
+ var da=false;try{da=sessionStorage.getItem(key)}catch(e){}
+ da?set('Gemeldet, danke!',true):set('Fehler melden');
+ b.onclick=function(){set('Wird gesendet …',true);
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'lernseiten-fehler-23bce2779b45',title:'Fehler gemeldet: '+fach,message:name,click:location.origin+location.pathname+'#'+encodeURIComponent(id)})})
+  .then(function(r){if(!r.ok)throw 0;set('Gemeldet, danke!',true);try{sessionStorage.setItem(key,1)}catch(e){}})
+  .catch(function(){set('Nicht gesendet, nochmal versuchen')})};
+ return b};
+</script>
 <!-- FSNAV:END -->
 
 <header><h1>Analysis III – Aufgabensammlung<small>150 Aufgaben · Stand 20.12.2026 15:01</small><a href="https://til-g-man.github.io/analysis3-formelsammlung/" target="_blank" style="font-size:13px;font-weight:600;margin-left:12px;padding:3px 10px;border-radius:6px;background:#1565c0;color:#fff;text-decoration:none">📘 Formelsammlung</a></h1>
@@ -95,9 +109,9 @@ function card(x){
   const mat='<button class="mat" data-th="'+esc(JSON.stringify(x.g.filter(t=>groupOf[t]==='Thema')))+'" title="Öffnet ein Fenster mit allen Vorlesungsseiten zu den Themen dieser Aufgabe">Vorlesungsmaterial</button>';
   return '<div class="card"><h2>'+esc(x.t)+stars(x.d)+'</h2><div class="s">'+esc(x.s)+'</div><div class="tags">'+
    x.g.map(t=>'<span class="chip'+(on.has(t)?' on':'')+'" data-t="'+esc(t)+'">'+esc(t)+'</span>').join('')+'</div>'+
-   (x.i?'<img loading="lazy" src="data:image/jpeg;base64,'+x.i+'" alt="Aufgabe">':'')+(x.o?'<div class="note">Aufgabenstellung aus der Lösungsdatei geschnitten (keine separate Prüfungsdatei).'+(x.m?' <b>Weitere Teilaufgaben stehen in der Lösung.</b>':'')+'</div>':'')+sol+mat+links+'</div>';
+   (x.i?'<img loading="lazy" src="data:image/jpeg;base64,'+x.i+'" alt="Aufgabe">':'')+(x.o?'<div class="note">Aufgabenstellung aus der Lösungsdatei geschnitten (keine separate Prüfungsdatei).'+(x.m?' <b>Weitere Teilaufgaben stehen in der Lösung.</b>':'')+'</div>':'')+sol+mat+(window.melden?'<span class="meld" data-n="'+esc(x.t)+'"></span>':'')+links+'</div>';
 }
-function more(){const n=Math.min(shown+20,hits.length);list.insertAdjacentHTML('beforeend',hits.slice(shown,n).map(card).join(''));shown=n}
+function more(){const n=Math.min(shown+20,hits.length);list.insertAdjacentHTML('beforeend',hits.slice(shown,n).map(card).join(''));shown=n;list.querySelectorAll('.meld').forEach(s=>{const b=melden(s.dataset.n,s.dataset.n);b.className='mat';b.style.marginLeft='8px';s.replaceWith(b)})}
 function update(){
   hits=D.filter(match);renderSide(hits);list.innerHTML='';shown=0;more();
   document.getElementById('count').textContent=hits.length+' Treffer';
@@ -109,5 +123,6 @@ document.addEventListener('click',e=>{const m=e.target.closest('.mat');if(m){ope
 q.addEventListener('input',update);document.getElementById('reset').onclick=()=>{on.clear();q.value='';update()};
 window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.offsetHeight-1500&&shown<hits.length)more()});
 try{JSON.parse(localStorage.getItem('a3f')||'[]').forEach(t=>groupOf[t]&&on.add(t))}catch(e){}
+if(location.hash.length>1){const z=decodeURIComponent(location.hash.slice(1));if(D.some(x=>x.t===z)){on.clear();q.value=z}}
 update();
 </script></body></html>
